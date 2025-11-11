@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Nevezetes azonosság gyakorló</title>
+  <style>
+    body {
+      background-color: #fff8dc;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      transition: background-color 0.5s;
+    }
+    #question {
+      font-weight: bold;
+      color: #800000;
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+    .answer {
+      background: white;
+      border: 1px solid #ccc;
+      color: black;
+      padding: 10px;
+      margin: 10px 0;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .answer:hover {
+      background: #eee;
+    }
+    #summary {
+      margin-top: 30px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div id="question"></div>
+  <div id="answers"></div>
+  <div id="summary"></div>
+
+  <script>
+    const expressions = [
+      {
+        form: '(a+b)^2',
+        template: (a, b) => `(${a}+${b})²`,
+        expand: (a, b) => `${a}²+2${a}${b}+${b}²`
+      },
+      {
+        form: '(a-b)^2',
+        template: (a, b) => `(${a}-${b})²`,
+        expand: (a, b) => `${a}²-2${a}${b}+${b}²`
+      },
+      {
+        form: '(a+b)(a-b)',
+        template: (a, b) => `(${a}+${b})(${a}-${b})`,
+        expand: (a, b) => `${a}²-${b}²`
+      },
+      {
+        form: '(a+b)^3',
+        template: (a, b) => `(${a}+${b})³`,
+        expand: (a, b) => `${a}³+3${a}²${b}+3${a}${b}²+${b}³`
+      },
+      {
+        form: '(a-b)^3',
+        template: (a, b) => `(${a}-${b})³`,
+        expand: (a, b) => `${a}³-3${a}²${b}+3${a}${b}²-${b}³`
+      }
+    ];
+
+    const variables = ['x', 'y', 'z', 'a', 'b'];
+    const extras = ['', '²', '³'];
+    const multipliers = ['', '2', '3', '5'];
+
+    let current = 0;
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let startTime = Date.now();
+
+    function getRandomItem(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateTerm() {
+      const var1 = getRandomItem(variables);
+      const mult = getRandomItem(multipliers);
+      const pow = getRandomItem(extras);
+      return (mult ? mult : '') + var1 + pow;
+    }
+
+    function generateQuestion() {
+      const type = getRandomItem(expressions);
+      const a = generateTerm();
+      const b = generateTerm();
+      const questionText = type.template(a, b);
+      const correctAnswer = type.expand(a, b);
+      const wrong1 = correctAnswer.replace(/[\+\-]/, m => m === '+' ? '-' : '+');
+      const wrong2 = correctAnswer.replace(/2|3/, m => (parseInt(m) + 1).toString());
+      return {
+        question: questionText,
+        answers: shuffle([correctAnswer, wrong1, wrong2]),
+        correct: correctAnswer
+      };
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    const quiz = Array.from({ length: 20 }, generateQuestion);
+
+    function showQuestion() {
+      if (current >= quiz.length) return showSummary();
+      const q = quiz[current];
+      document.getElementById('question').innerHTML = `Feladat ${current + 1}: ${q.question}`;
+      const answersDiv = document.getElementById('answers');
+      answersDiv.innerHTML = '';
+      q.answers.forEach(ans => {
+        const div = document.createElement('div');
+        div.className = 'answer';
+        div.textContent = ans;
+        div.onclick = () => handleAnswer(ans, q.correct);
+        answersDiv.appendChild(div);
+      });
+    }
+
+    function handleAnswer(given, correct) {
+      if (given === correct) {
+        correctCount++;
+        document.body.style.backgroundColor = '#ccffcc'; // zöld
+      } else {
+        incorrectCount++;
+        document.body.style.backgroundColor = '#ffcccc'; // piros
+      }
+      setTimeout(() => {
+        document.body.style.backgroundColor = '#fff8dc';
+        current++;
+        showQuestion();
+      }, 500);
+    }
+
+    function showSummary() {
+      const duration = Math.round((Date.now() - startTime) / 1000);
+      document.getElementById('question').innerHTML = 'Eredmény:';
+      document.getElementById('answers').innerHTML = '';
+      document.getElementById('summary').innerHTML =
+        `Helyes válaszok: ${correctCount}<br>` +
+        `Helytelen válaszok: ${incorrectCount}<br>` +
+        `Összidő: ${duration} másodperc`;
+    }
+
+    showQuestion();
+  </script>
+</body>
+</html>
